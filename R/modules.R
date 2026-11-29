@@ -1564,7 +1564,7 @@
 setGeneric(
   "add_Module",
   function(x, before, after, test, object, formats, dir) {
-    methods::standardGeneric("add_Module")
+    base::standardGeneric("add_Module")
   }
 )
 
@@ -1751,7 +1751,7 @@ setMethod(
 setGeneric(
   "move_Module",
   function(name, before, after, parent, level0, formats, dir) {
-    methods::standardGeneric("move_Module")
+    base::standardGeneric("move_Module")
   }
 )
 
@@ -1832,7 +1832,7 @@ setMethod(
 setGeneric(
   "remove_Module",
   function(name, recursive, dir) {
-    methods::standardGeneric("remove_Module")
+    base::standardGeneric("remove_Module")
   }
 )
 
@@ -1864,7 +1864,7 @@ setMethod(
 setGeneric(
   "empty_trash",
   function(name, id, dir) {
-    methods::standardGeneric("empty_trash")
+    base::standardGeneric("empty_trash")
   }
 )
 
@@ -1899,7 +1899,7 @@ setMethod(
 setGeneric(
   "list_Modules",
   function(tree, brief, include_trash, validate, dir) {
-    methods::standardGeneric("list_Modules")
+    base::standardGeneric("list_Modules")
   }
 )
 
@@ -1976,7 +1976,7 @@ setMethod(
 setGeneric(
   "restore_Module",
   function(name, batch_id, test, dir) {
-    methods::standardGeneric("restore_Module")
+    base::standardGeneric("restore_Module")
   }
 )
 

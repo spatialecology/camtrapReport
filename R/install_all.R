@@ -275,11 +275,12 @@
 #'
 #' Unlike a direct call to `pak`, `install_all()` discovers package declarations
 #' in the installed report-module pool and any packaged configuration inventory.
-#' It does not inspect a project's copied module registry or an object's
-#' selected
-#' profile. Supply custom-module and other optional analytical requirements
-#' explicitly through `pkgs`; these are added to, not substituted for, the
-#' discovered inventory. It then delegates resolution and installation to `pak`.
+#' Supply `dir` to also read a custom module registry, without modifying its
+#' files or executing its module code. The registry is read using the same
+#' module reader as the installed pool; subdirectories (including `Trash`) are
+#' not scanned. An object's selected profile is not inspected. Requirements
+#' from `dir` and explicit `pkgs` are added to the discovered inventory.
+#' Resolution and installation are then delegated to `pak`.
 #' The function is opt-in and is never called when the package is loaded or a
 #' report is rendered.
 #'
@@ -298,6 +299,10 @@
 #' unless `upgrade = TRUE` is supplied through `...`.
 #'
 #' @template install-arguments
+#' @param dir An optional path to a custom reportSections directory containing
+#'   `__modulesList.csv` and module YAML files. The default, `NULL`, uses only
+#'   the installed module pool and packaged configuration. Supply this argument
+#'   by name, for example `install_all(dir = "path/to/reportSections")`.
 #'
 #' @return Called for its side effects. The function returns `NULL` invisibly.
 #'
@@ -305,7 +310,7 @@
 #' @family optional dependencies
 #'
 #' @usage install_all(pkgs = NULL, update = FALSE, github = TRUE,
-#'   gitlab = FALSE, ...)
+#'   gitlab = FALSE, ..., dir = NULL)
 #' @rdname install-all
 #' @aliases install_all
 #' @export
@@ -324,21 +329,12 @@
 #' )[[1]])
 #' pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
 #'
-#' # Package installation changes the user's R library, so these examples are
-#' # enabled only by a deliberate environment-variable opt-in.
-#' if (interactive() && identical(Sys.getenv("CAMTRAPREPORT_INSTALL_EXAMPLE"), "true")) {
-#' install_all()
-#' install_all(pkgs = "readr")
-#' install_all(update = TRUE)
-#'
-#' # Reinstall the requested packages and also update their dependencies.
-#' install_all(update = TRUE, upgrade = TRUE)
-#' }
 setGeneric(
   "install_all",
-  function(pkgs = NULL, update = FALSE, github = TRUE, gitlab = FALSE, ...) {
-    methods::standardGeneric("install_all")
-  }
+  function(pkgs = NULL, update = FALSE, github = TRUE, gitlab = FALSE, ..., dir = NULL) {
+    base::standardGeneric("install_all")
+  },
+  signature = c("pkgs", "update", "github", "gitlab")
 )
 
 #' @rdname install-all
@@ -346,7 +342,7 @@ setGeneric(
 setMethod(
   "install_all",
   signature(pkgs = "ANY"),
-  function(pkgs = NULL, update = FALSE, github = TRUE, gitlab = FALSE, ...) {
+  function(pkgs = NULL, update = FALSE, github = TRUE, gitlab = FALSE, ..., dir = NULL) {
     if (
       !is.logical(update) ||
       length(update) != 1L ||
@@ -378,6 +374,13 @@ setMethod(
     }
     
     cran_packages <- .getPackageList()
+
+    if (!is.null(dir)) {
+      if (!is.character(dir) || length(dir) != 1L || is.na(dir) || !dir.exists(dir)) {
+        stop("'dir' must be NULL or a path to an existing module directory.", call. = FALSE)
+      }
+      cran_packages <- unique(c(cran_packages, .get_module_packages(dir = dir)))
+    }
     
     if (length(pkgs) > 0L) {
       cran_packages <- unique(c(cran_packages, pkgs))
@@ -438,7 +441,7 @@ setMethod(
     ))
     
     if (length(required_packages) == 0L) {
-      cat("\nNo optional packages are configured for installation.\n")
+      message("No optional packages are configured for installation.")
       return(invisible(NULL))
     }
     
@@ -448,7 +451,7 @@ setMethod(
       ]
       
       if (length(missing_packages) == 0L) {
-        cat("\nAll required packages have already been installed.\n")
+        message("All required packages have already been installed.")
         return(invisible(NULL))
       }
       
@@ -496,7 +499,7 @@ setMethod(
     update_packages <- unique(c(cran_to_update, remote_packages))
     
     if (length(update_packages) == 0L) {
-      cat("\nThere are no optional packages to update.\n")
+      message("There are no optional packages to update.")
       return(invisible(NULL))
     }
     
@@ -532,15 +535,11 @@ setMethod(
 #' @keywords internal
 #' @rdname install-All-legacy
 #' @aliases install_All
-#' @examplesIf interactive() && identical(Sys.getenv("CAMTRAPREPORT_INSTALL_EXAMPLE"), "true")
-#' # Compatibility alias: installs optional module dependencies.
-#' # Prefer install_all() in new scripts.
-#' install_All()
 #' @export
 setGeneric(
   "install_All",
   function(pkgs = NULL, update = FALSE, github = TRUE, gitlab = FALSE, ...) {
-    methods::standardGeneric("install_All")
+    base::standardGeneric("install_All")
   }
 )
 

@@ -337,7 +337,7 @@
 setGeneric(
   "reportSection",
   function(name, title, parent, txt, code_setting, packages, code) {
-    methods::standardGeneric("reportSection")
+    base::standardGeneric("reportSection")
   }
 )
 

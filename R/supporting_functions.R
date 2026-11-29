@@ -736,28 +736,7 @@
     stop("'seed' must be a finite integer.")
   }
 
-  seed_exists <- exists(
-    ".Random.seed",
-    envir = .GlobalEnv,
-    inherits = FALSE
-  )
-  if (seed_exists) {
-    old_seed <- get(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
-  }
-
-  on.exit(
-    {
-      if (seed_exists) {
-        assign(".Random.seed", old_seed, envir = .GlobalEnv)
-      } else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)) {
-        rm(".Random.seed", envir = .GlobalEnv)
-      }
-    },
-    add = TRUE
-  )
-
-  set.seed(seed)
-  force(code)
+  withr::with_seed(seed, code)
 }
 
 .fit_detmodel <- function(
@@ -1854,8 +1833,8 @@
 }
 #-------
 
-.get_module_packages <- function() {
-  .module_dir <- .section_dir("camtrapReport")
+.get_module_packages <- function(dir = NULL) {
+  .module_dir <- .section_dir("camtrapReport", dir = dir)
 
   mods <- .read_modules(
     level0 = c(

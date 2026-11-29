@@ -27,6 +27,132 @@ test_that("installer inventory helpers return stable package vectors", {
 })
 
 
+test_that("installer defaults retain the installed inventory and dispatch signature", {
+  expect_identical(
+    .get_module_packages(),
+    .get_module_packages(
+      dir = system.file("reportSections", package = "camtrapReport")
+    )
+  )
+  expect_identical(
+    methods::getGeneric("install_all")@signature,
+    c("pkgs", "update", "github", "gitlab")
+  )
+})
+
+
+test_that("install_all discovers custom dependencies without changing modules", {
+  module_dir <- withr::local_tempdir()
+  writeLines(
+    c("ID,name,parent,formats", "1,leuven_activity_overlap,.root,both"),
+    file.path(module_dir, "__modulesList.csv")
+  )
+  writeLines(
+    c(
+      "---",
+      "name: leuven_activity_overlap",
+      "title: Custom activity overlap",
+      "parent: null",
+      "code: |",
+      "  #| packages: ct, lubridate, ct",
+      "  stop('Module code must not run during dependency discovery')",
+      "---"
+    ),
+    file.path(module_dir, "leuven_activity_overlap.yml")
+  )
+  writeLines(
+    c(
+      "---",
+      "name: custom_yaml_module",
+      "title: Custom YAML module",
+      "parent: null",
+      "code: |",
+      "  #| packages: customYamlPackage, lubridate",
+      "  stop('Module code must not run during dependency discovery')",
+      "---"
+    ),
+    file.path(module_dir, "custom.yaml")
+  )
+  files <- list.files(module_dir, full.names = TRUE, recursive = TRUE, all.files = TRUE)
+  hashes <- tools::md5sum(files)
+  calls <- new.env(parent = emptyenv())
+  default_packages <- c("bundledPackage", "lubridate")
+
+  local_mocked_bindings(
+    .getPackageList = function() default_packages,
+    .getPackageGitHubList = function() character(),
+    .is.installed = function(n) {
+      calls$checked <- n
+      stats::setNames(n %in% default_packages, n)
+    },
+    .installPak = function(references, ...) {
+      calls$references <- references
+      calls$dots <- list(...)
+      invisible(NULL)
+    },
+    .detachPackage = function(n, ...) {
+      calls$detached <- n
+      invisible(NULL)
+    },
+    .package = "camtrapReport"
+  )
+  withr::local_dir(module_dir)
+
+  expect_message(install_all(), "All required packages have already been installed")
+  expect_identical(calls$checked, default_packages)
+  expect_message(install_all(dir = NULL), "All required packages have already been installed")
+  expect_identical(calls$checked, default_packages)
+  expect_null(calls$references)
+
+  expect_null(
+    install_all(c("ct", "manualPackage"), FALSE, TRUE, FALSE, ask = TRUE, dir = module_dir)
+  )
+  expect_identical(
+    calls$checked,
+    c(default_packages, "ct", "customYamlPackage", "manualPackage")
+  )
+  expect_identical(unname(calls$references), c("ct", "customYamlPackage", "manualPackage"))
+  expect_identical(calls$dots, list(ask = TRUE))
+
+  expect_warning(install_All(dir = module_dir), "deprecated", fixed = TRUE)
+  expect_identical(unname(calls$references), c("ct", "customYamlPackage"))
+
+  expect_null(install_all(dir = module_dir, update = TRUE))
+  expect_identical(calls$detached, c(default_packages, "ct", "customYamlPackage"))
+  expect_identical(
+    unname(calls$references),
+    paste0(c(default_packages, "ct", "customYamlPackage"), "?reinstall")
+  )
+  expect_identical(
+    list.files(module_dir, full.names = TRUE, recursive = TRUE, all.files = TRUE),
+    files
+  )
+  expect_identical(tools::md5sum(files), hashes)
+})
+
+
+test_that("install_all rejects invalid custom directories without installing", {
+  local_mocked_bindings(
+    .getPackageList = function() character(),
+    .installPak = function(...) fail("invalid directories must not trigger installation"),
+    .package = "camtrapReport"
+  )
+  module_dir <- withr::local_tempdir()
+  module_file <- file.path(module_dir, "custom.yml")
+  writeLines("name: custom", module_file)
+
+  for (dir in list(NA_character_, character(), c(module_dir, module_dir),
+                   1, "", file.path(module_dir, "missing"), module_file)) {
+    expect_error(
+      install_all(dir = dir),
+      "'dir' must be NULL or a path to an existing module directory.",
+      fixed = TRUE
+    )
+  }
+  expect_error(install_all(dir = module_dir), "__modulesList.csv", fixed = TRUE)
+})
+
+
 test_that("pak remote references retain package names and sources", {
   github <- .pakRemoteReferences(
     c(examplePackage = "owner/repository"),
@@ -168,8 +294,8 @@ test_that("install_all reports an empty optional inventory", {
     .package = "camtrapReport"
   )
 
-  result <- expect_output(
-    install_all(gitlab = FALSE),
+  expect_message(
+    result <- install_all(gitlab = FALSE),
     "No optional packages are configured for installation",
     fixed = TRUE
   )
@@ -195,8 +321,8 @@ test_that("install_all does nothing when requested packages are installed", {
     .package = "camtrapReport"
   )
 
-  result <- expect_output(
-    install_all(
+  expect_message(
+    result <- install_all(
       pkgs = c(" methods ", "", "stats"),
       update = FALSE,
       gitlab = FALSE
@@ -427,8 +553,8 @@ test_that("install_all update mode protects base and recommended packages", {
     .package = "camtrapReport"
   )
 
-  result <- expect_output(
-    install_all(
+  expect_message(
+    result <- install_all(
       update = TRUE,
       gitlab = FALSE
     ),

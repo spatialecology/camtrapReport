@@ -290,7 +290,7 @@
 
   if (.isZip(file)) {
     manifest <- tryCatch(
-      utils::unzip(file, list = TRUE),
+      utils::unzip(file, list = TRUE, unzip = "internal"),
       error = function(e) {
         stop("Could not read the ZIP archive: ", conditionMessage(e),
              call. = FALSE)
@@ -315,7 +315,10 @@
     .check_output_directory(dirname(.path))
 
     .check_camdp_zip_destination(.path, manifest$Name, overwrite)
-    file <- utils::unzip(file, exdir = .path, overwrite = overwrite)
+    .check_camdp_zip_metadata(file, manifest)
+    file <- utils::unzip(file, exdir = .path, overwrite = overwrite,
+                         unzip = "internal")
+    .check_camdp_zip_sizes(.path, manifest)
   } else if (dir.exists(file)) {
     core_files <- c(
       "datapackage.json",
@@ -994,10 +997,15 @@ setGeneric(
 #' and 20 GiB of total declared uncompressed size. To adjust these limits, set
 #' `options(camtrapReport.max_zip_entries = 100000,
 #' camtrapReport.max_zip_bytes = 20 * 1024^3)` before import. Each limit must be
-#' a positive finite number. Size checks trust the archive's declared metadata;
-#' they do not bound actual extraction size if that metadata is falsified, or
-#' the compressed archive size. The ZIP listing does not expose symlink
-#' attributes, so symlink members are not explicitly rejected. These checks
+#' a positive finite number. Central-directory Unix/macOS symbolic-link
+#' attributes are rejected before extraction; unknown or falsified attribute
+#' encodings cannot be reliably identified. Extraction uses R's internal unzip.
+#' After extraction, actual file sizes must satisfy the same byte limit and
+#' match the inventory before data are read. This is a post-extraction check,
+#' not a disk-space bound during decompression: falsified metadata can still
+#' cause excessive disk or CPU use before rejection. Compressed archive size
+#' and concurrent changes to archives or destination paths are not bounded by
+#' these checks. Files already extracted are left in place on failure. These
 #' are practical safeguards, not a security sandbox or complete protection
 #' against malicious archives.
 #'

@@ -31,8 +31,8 @@ Description: Provides an extensible workflow for processing camera-trap data
     data-status and ecological reports in HTML or PDF format. The package
     supports data-quality checks, ecological summaries, visualisations, maps,
     tables and modular report sections for wildlife-monitoring applications.
-    Optional taxonomic enrichment queries the Global Biodiversity Information
-    Facility Species API <https://techdocs.gbif.org/en/openapi/v1/species>
+    Optional taxonomic enrichment queries the 'Global Biodiversity Information
+    Facility Species' API <https://techdocs.gbif.org/en/openapi/v1/species>
     through 'taxize'. Browser-based map backgrounds use 'OpenStreetMap'
     <https://www.openstreetmap.org>, 'OSM Germany'
     <https://openstreetmap.de/germanstyle/> and 'OpenTopoMap'
@@ -54,7 +54,8 @@ Imports:
     knitr (>= 1.40),
     methods,
     rmarkdown (>= 2.20),
-    terra (>= 1.8-10)
+    terra (>= 1.8-10),
+    withr
 Suggests:
     roxygen2,
     pak,
@@ -69,8 +70,7 @@ Suggests:
     camtrapDensity,
     suncalc,
     activity,
-    here,
-    withr
+    here
 Additional_repositories:
     https://camera-traps.r-universe.dev
 VignetteBuilder: knitr

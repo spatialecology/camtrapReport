@@ -5,7 +5,7 @@
 setGeneric(
   "section_names",
   function(keep, exclude, object, profile, report_type) {
-    methods::standardGeneric("section_names")
+    base::standardGeneric("section_names")
   }
 )
 
@@ -261,7 +261,7 @@ setMethod(
 setGeneric(
   "sections",
   function(x, n, profile, report_type) {
-    methods::standardGeneric("sections")
+    base::standardGeneric("sections")
   }
 )
 

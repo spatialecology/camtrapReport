@@ -15,7 +15,7 @@
 setGeneric(
   "info",
   function(x, name) {
-    methods::standardGeneric("info")
+    base::standardGeneric("info")
   }
 )
 
@@ -143,7 +143,7 @@ setMethod(
 setGeneric(
   "info<-",
   function(x, name, value) {
-    methods::standardGeneric("info<-")
+    base::standardGeneric("info<-")
   }
 )
 

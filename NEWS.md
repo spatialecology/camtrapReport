@@ -1,9 +1,15 @@
 # camtrapReport 1.0.73
 
+- CRAN review: quote the GBIF API name, use suppressible installer messages,
+  and scope RNG state with `withr`. Preserve installation, custom module
+  discovery through `dir`, remote sources and existing installer defaults.
 - Retain `codemeta.json` in Git for software discovery, but exclude it from
   the CRAN source tarball; `DESCRIPTION` remains the package metadata used by R.
   Creation and modification dates are intentionally omitted rather than inferred
   from filesystem timestamps or other unverified dates.
+- ZIP imports reject recognized Unix/macOS symlink attributes before extraction
+  and check actual extracted file sizes before reading data. These checks do
+  not impose a hard disk-space or CPU limit during decompression.
 - Synchronize CodeMeta dependency names and minimum versions with `DESCRIPTION`,
   including the suggested dependency `withr`.
 - The GUI no longer proposes an output directory automatically. Select one

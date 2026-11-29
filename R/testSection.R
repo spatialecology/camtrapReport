@@ -185,7 +185,7 @@ output:
 #---------
 
 setGeneric("testSection", function(x, object, view) {
-  methods::standardGeneric("testSection")
+  base::standardGeneric("testSection")
 })
 
 #' Test a report section

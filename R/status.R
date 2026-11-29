@@ -5,7 +5,7 @@
 setGeneric(
   "status",
   function(object, filename, view, profile, format, overwrite = FALSE) {
-    methods::standardGeneric("status")
+    base::standardGeneric("status")
   }
 )
 

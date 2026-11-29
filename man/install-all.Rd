@@ -6,9 +6,16 @@
 \title{Install packages required by camtrapReport}
 \usage{
 install_all(pkgs = NULL, update = FALSE, github = TRUE,
-  gitlab = FALSE, ...)
+  gitlab = FALSE, ..., dir = NULL)
 
-\S4method{install_all}{ANY}(pkgs = NULL, update = FALSE, github = TRUE, gitlab = FALSE, ...)
+\S4method{install_all}{ANY}(
+  pkgs = NULL,
+  update = FALSE,
+  github = TRUE,
+  gitlab = FALSE,
+  ...,
+  dir = NULL
+)
 }
 \arguments{
 \item{pkgs}{An optional character vector of additional package names.
@@ -25,6 +32,11 @@ configured in GitLab repositories are included.}
 
 \item{...}{Additional named arguments passed to \code{\link[pak:pkg_install]{pak::pkg_install()}},
 such as \code{lib}, \code{ask}, \code{dependencies}, or \code{upgrade}.}
+
+\item{dir}{An optional path to a custom reportSections directory containing
+\verb{__modulesList.csv} and module YAML files. The default, \code{NULL}, uses only
+the installed module pool and packaged configuration. Supply this argument
+by name, for example \code{install_all(dir = "path/to/reportSections")}.}
 }
 \value{
 Called for its side effects. The function returns \code{NULL} invisibly.
@@ -41,11 +53,12 @@ All package installation is handled by \code{\link[pak:pkg_install]{pak::pkg_ins
 
 Unlike a direct call to \code{pak}, \code{install_all()} discovers package declarations
 in the installed report-module pool and any packaged configuration inventory.
-It does not inspect a project's copied module registry or an object's
-selected
-profile. Supply custom-module and other optional analytical requirements
-explicitly through \code{pkgs}; these are added to, not substituted for, the
-discovered inventory. It then delegates resolution and installation to \code{pak}.
+Supply \code{dir} to also read a custom module registry, without modifying its
+files or executing its module code. The registry is read using the same
+module reader as the installed pool; subdirectories (including \code{Trash}) are
+not scanned. An object's selected profile is not inspected. Requirements
+from \code{dir} and explicit \code{pkgs} are added to the discovered inventory.
+Resolution and installation are then delegated to \code{pak}.
 The function is opt-in and is never called when the package is loaded or a
 report is rendered.
 
@@ -77,16 +90,7 @@ pkgs <- trimws(strsplit(
 )[[1]])
 pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]
 
-# Package installation changes the user's R library, so these examples are
-# enabled only by a deliberate environment-variable opt-in.
-if (interactive() && identical(Sys.getenv("CAMTRAPREPORT_INSTALL_EXAMPLE"), "true")) {
-install_all()
-install_all(pkgs = "readr")
-install_all(update = TRUE)
 
-# Reinstall the requested packages and also update their dependencies.
-install_all(update = TRUE, upgrade = TRUE)
-}
 }
 \seealso{
 \code{\link[=camData]{camData()}}, \code{\link[=report]{report()}}, \code{\link[=status]{status()}}

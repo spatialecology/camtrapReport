@@ -5,7 +5,7 @@
 setGeneric(
   "report",
   function(object, filename, view, test, profile, format, overwrite = FALSE) {
-    methods::standardGeneric("report")
+    base::standardGeneric("report")
   }
 )
 

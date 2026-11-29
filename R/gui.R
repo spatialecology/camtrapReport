@@ -3,7 +3,7 @@
 #--------
 
 setGeneric("gui", function(object, launch.browser, max_upload_mb, ...) {
-  methods::standardGeneric("gui")
+  base::standardGeneric("gui")
 })
 
 #' Launch the camtrapReport GUI

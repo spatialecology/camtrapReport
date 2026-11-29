@@ -372,7 +372,7 @@ setGeneric(
     append_text,
     append_code
   ) {
-    methods::standardGeneric("updateReportSection")
+    base::standardGeneric("updateReportSection")
   }
 )
 
@@ -620,7 +620,7 @@ setMethod(
 setGeneric(
   "listReportSections",
   function(x) {
-    methods::standardGeneric("listReportSections")
+    base::standardGeneric("listReportSections")
   }
 )
 

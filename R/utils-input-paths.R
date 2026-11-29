@@ -103,6 +103,110 @@
   invisible(manifest)
 }
 
+.check_camdp_zip_metadata <- function(file, manifest) {
+  # utils::unzip(list = TRUE) omits external attributes. Read only the central
+  # directory, following PKWARE APPNOTE 4.3.12--4.3.16 (including ZIP64).
+  invalid <- function() {
+    stop("The ZIP central directory is malformed or unsupported.", call. = FALSE)
+  }
+  size <- file.info(file)$size
+  if (length(size) != 1L || is.na(size) || size < 22) invalid()
+  con <- base::file(file, "rb")
+  on.exit(close(con), add = TRUE)
+  read_at <- function(offset, n) {
+    if (!is.finite(offset) || offset < 0 || offset + n > size) invalid()
+    seek(con, offset, origin = "start")
+    out <- readBin(con, "raw", n)
+    if (length(out) != n) invalid()
+    out
+  }
+  uint <- function(bytes, start, n) {
+    sum(as.numeric(bytes[seq.int(start, length.out = n)]) * 256^(seq_len(n) - 1))
+  }
+  signature <- function(bytes, value) identical(bytes[1:4], as.raw(value))
+
+  tail_start <- max(0, size - 65557)
+  tail <- read_at(tail_start, size - tail_start)
+  candidates <- which(tail == as.raw(0x50))
+  candidates <- candidates[candidates <= length(tail) - 21L]
+  candidates <- candidates[vapply(candidates, function(i) {
+    signature(tail[i:(i + 3L)], c(0x50, 0x4b, 0x05, 0x06)) &&
+      i + 21L + uint(tail, i + 20L, 2L) == length(tail)
+  }, logical(1))]
+  if (!length(candidates)) invalid()
+  end_offset <- tail_start + tail(candidates, 1L) - 1L
+  end <- read_at(end_offset, 22L)
+  if (uint(end, 5L, 2L) != 0 || uint(end, 7L, 2L) != 0 ||
+      uint(end, 9L, 2L) != uint(end, 11L, 2L)) invalid()
+  entries <- uint(end, 11L, 2L)
+  directory_size <- uint(end, 13L, 4L)
+  directory_offset <- uint(end, 17L, 4L)
+  directory_end <- end_offset
+
+  if (end_offset >= 20) {
+    locator <- read_at(end_offset - 20, 20L)
+    if (signature(locator, c(0x50, 0x4b, 0x06, 0x07))) {
+      if (uint(locator, 5L, 4L) != 0 || uint(locator, 17L, 4L) != 1) invalid()
+      record_offset <- uint(locator, 9L, 8L)
+      record <- read_at(record_offset, 56L)
+      if (!signature(record, c(0x50, 0x4b, 0x06, 0x06))) invalid()
+      if (uint(record, 5L, 8L) < 44 ||
+          record_offset + 12 + uint(record, 5L, 8L) != end_offset - 20 ||
+          uint(record, 17L, 4L) != 0 || uint(record, 21L, 4L) != 0 ||
+          uint(record, 25L, 8L) != uint(record, 33L, 8L)) invalid()
+      entries <- uint(record, 33L, 8L)
+      directory_size <- uint(record, 41L, 8L)
+      directory_offset <- uint(record, 49L, 8L)
+      directory_end <- record_offset
+    }
+  }
+  # Account for a prepended stub in ordinary self-extracting ZIPs, as the
+  # internal unzip reader does. Never scan compressed payload for signatures.
+  offset <- directory_end - directory_size
+  if (entries != nrow(manifest) || directory_size < entries * 46 ||
+      offset < directory_offset) invalid()
+  for (i in seq_len(nrow(manifest))) {
+    if (offset + 46 > directory_end) invalid()
+    header <- read_at(offset, 46L)
+    if (!signature(header, c(0x50, 0x4b, 0x01, 0x02))) invalid()
+    creator <- as.integer(header[6L])
+    mode <- as.integer(uint(header, 41L, 2L))
+    # Unix and macOS store the POSIX file type in the upper attribute word.
+    if (creator %in% c(3L, 19L) && bitwAnd(mode, 61440L) == 40960L) {
+      stop("The ZIP archive contains a symbolic-link member: ",
+           manifest$Name[i], ".", call. = FALSE)
+    }
+    offset <- offset + 46 + uint(header, 29L, 2L) +
+      uint(header, 31L, 2L) + uint(header, 33L, 2L)
+    if (offset > directory_end) invalid()
+  }
+  # An optional central-directory digital signature may follow the entries.
+  if (offset != directory_end) {
+    if (offset + 6 > directory_end) invalid()
+    trailer <- read_at(offset, 6L)
+    if (!signature(trailer, c(0x50, 0x4b, 0x05, 0x05)) ||
+        offset + 6 + uint(trailer, 5L, 2L) != directory_end) invalid()
+  }
+  invisible(NULL)
+}
+
+.check_camdp_zip_sizes <- function(directory, manifest) {
+  files <- !grepl("/$", manifest$Name)
+  info <- file.info(file.path(directory, manifest$Name[files]))
+  if (anyNA(info$size) || anyNA(info$isdir) || any(info$isdir)) {
+    stop("ZIP extraction did not produce all expected regular files.", call. = FALSE)
+  }
+  limit <- getOption("camtrapReport.max_zip_bytes", 20 * 1024^3)
+  if (sum(info$size) > limit) {
+    stop("The ZIP extraction exceeds the actual uncompressed-size limit; ",
+         "see option 'camtrapReport.max_zip_bytes'.", call. = FALSE)
+  }
+  if (any(info$size != manifest$Length[files])) {
+    stop("Extracted ZIP file sizes do not match the archive inventory.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
 .check_camdp_zip_destination <- function(directory, paths, overwrite) {
   link <- Sys.readlink(directory)
   is_link <- !is.na(link) && nzchar(link)

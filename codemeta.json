@@ -80,6 +80,10 @@
       "@type": "SoftwareApplication",
       "name": "terra",
       "version": ">= 1.8-10"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "withr"
     }
   ],
   "softwareSuggestions": [
@@ -139,10 +143,6 @@
     {
       "@type": "SoftwareApplication",
       "name": "activity"
-    },
-    {
-      "@type": "SoftwareApplication",
-      "name": "withr"
     }
   ]
 }
