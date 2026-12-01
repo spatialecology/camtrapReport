@@ -7,7 +7,14 @@ local({
   sources <- sources[nzchar(sources)]
   cli <- grep("^--file=", commandArgs(FALSE), value = TRUE)
   script <- if (length(sources)) tail(sources, 1L) else if (length(cli)) {
-    sub("^--file=", "", cli[1L])
+    path <- sub("^--file=", "", cli[1L])
+    # Unix R opens the decoded filename but exposes the escaped argument.
+    if (.Platform$OS.type == "unix") {
+      path <- gsub("~+~", " ", path, fixed = TRUE)
+      path <- gsub("~t~", "\t", path, fixed = TRUE)
+      path <- gsub("~n~", "\n", path, fixed = TRUE)
+    }
+    path
   } else stop("Run this file with Rscript or source('/path/to/reproduce.R').")
   if (length(sources)) {
     # A sourced replay must not restore recorded RNG state in the caller.
