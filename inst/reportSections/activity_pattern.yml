@@ -10,7 +10,7 @@ code: |
   
   if (!requireNamespace("activity", quietly = TRUE)) {
     
-    cat("\n\nThe activity package is not installed; activity patterns cannot be estimated.\n")
+    cat("\n\nThe activity package is not installed; activity patterns cannot be estimated. Install it manually or use camtrapReport::install_all().\n")
     
   } else if (!is.null(object$sun_times) && nrow(object$sun_times) > 0) {
     

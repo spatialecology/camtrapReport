@@ -13,7 +13,7 @@ code: |
     
     cat(
       "\n\n### Availability {.unnumbered}\n\n",
-      "The activity package is not installed; activity patterns cannot be estimated.\n",
+      "The activity package is not installed; activity patterns cannot be estimated. Install it manually or use camtrapReport::install_all().\n",
       sep = ""
     )
     

@@ -78,6 +78,22 @@ the ecological report.
 }
 }
 
+\section{REM random seeds}{
+Numeric REM seeds retain scoped, reproducible seeding (default 42) and restore
+the caller's RNG state. To opt out, pass \code{seed = "none"} to \code{get_REM()},
+\code{fit_REM()} or \code{prepare_REM()}. \code{seed = NULL} still selects the configured seed.
+For report workflows set \code{object$setting$rem_seed <- "none"} (pooled) or
+\code{object$setting$eow_rem_seed <- "none"} (EOW annual). Unseeded calculations use
+and advance the ordinary R RNG stream; users may call \code{set.seed()} themselves.
+Seeded and unseeded caches are separate. Unseeded cached results and shared
+intermediate models are reused, not redrawn on every call. Source changes
+retain the existing cache invalidation behaviour. To obtain entirely fresh
+estimates, create a new analytical object with \code{camData(..., update = TRUE)}.
+Unseeded output records \code{NA_integer_} in \code{remSeed}. Existing numeric-seed
+cache keys and results are unchanged. Reopen older saved objects through
+\code{camData(..., cache_file = ...)} to refresh package methods before opting out.
+}
+
 \section{Time zones and year boundaries}{
 
 Imported timestamps without an explicit offset are parsed as UTC. Setup uses

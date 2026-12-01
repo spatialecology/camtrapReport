@@ -9,6 +9,9 @@ Run `Rscript reproduce.R` from this directory, or pass the script's full path
 from any directory. Alternatively run `rmarkdown::render("reproduce.Rmd")`.
 The R Markdown file launches the same R script in a fresh process. It does not
 contain a second analytical implementation or recursively render itself.
+Calling `source("reproduce.R")` also launches a fresh R process, passing along
+the caller's package library paths without changing its workspace or RNG state.
+Replay failures are reported as errors in the calling session.
 
 The first run creates reports/ with ecological_report.html/.Rmd and/or
 data_status.html/.Rmd, according to the attached modules in the saved object.

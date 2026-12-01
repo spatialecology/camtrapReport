@@ -40,7 +40,7 @@
   parameter_scope <- .normalize_rem_scope(parameter_scope)
 
   if (identical(parameter_scope, "pooled") &&
-      identical(as.integer(reps), 10L) && identical(as.integer(seed), 42L)) {
+      identical(as.integer(reps), 10L) && identical(.normalize_rem_seed(seed), 42L)) {
     return(species)
   }
 
@@ -49,7 +49,7 @@
     species,
     as.character(year)[1],
     paste0("reps=", as.integer(reps)[1]),
-    paste0("seed=", as.integer(seed)[1]),
+    paste0("seed=", .normalize_rem_seed(seed)),
     sep = "::"
   )
 }
@@ -69,7 +69,7 @@
   }
 
   if (identical(parameter_scope, "pooled") &&
-      identical(as.integer(reps), 10L) && identical(as.integer(seed), 42L)) {
+      identical(as.integer(reps), 10L) && identical(.normalize_rem_seed(seed), 42L)) {
     return(result_name)
   }
 
@@ -77,7 +77,7 @@
     parameter_scope,
     result_name,
     paste0("reps=", as.integer(reps)[1]),
-    paste0("seed=", as.integer(seed)[1]),
+    paste0("seed=", .normalize_rem_seed(seed)),
     sep = "::"
   )
 }
@@ -143,7 +143,8 @@
       "missing_pkgs <- pkgs[!vapply(pkgs, requireNamespace, ",
       "logical(1), quietly = TRUE)]\n",
       "if (length(missing_pkgs) > 0) {\n",
-      "  stop('Missing package(s): ', paste(missing_pkgs, collapse = ', '))\n",
+      "  stop('Missing package(s): ', paste(missing_pkgs, collapse = ', '),\n",
+      "       '. Install them manually or use camtrapReport::install_all(pkgs = missing_pkgs).')\n",
       "}\n",
       "invisible(lapply(pkgs, function(p) {\n",
       "  suppressPackageStartupMessages(library(p, character.only = TRUE))\n",
@@ -159,7 +160,8 @@
       "missing_pkgs <- pkgs[!vapply(pkgs, requireNamespace, ",
       "logical(1), quietly = TRUE)]\n",
       "if (length(missing_pkgs) > 0) {\n",
-      "  stop('Missing package(s): ', paste(missing_pkgs, collapse = ', '))\n",
+      "  stop('Missing package(s): ', paste(missing_pkgs, collapse = ', '),\n",
+      "       '. Install them manually or use camtrapReport::install_all(pkgs = missing_pkgs).')\n",
       "}\n",
       "```\n"
     )
@@ -958,7 +960,7 @@ camR <- setRefClass(
     ) {
       parameter_scope <- .normalize_rem_scope(parameter_scope)
       reps <- as.integer(reps)[1]
-      seed <- as.integer(seed)[1]
+      seed <- .normalize_rem_seed(seed)
       .validate_rem_settings(reps, seed)
       .sync_rem_cache(.self)
       analysis_data <- if (!is.null(data)) {
@@ -1120,13 +1122,13 @@ camR <- setRefClass(
         seed <- .self$setting$rem_seed
       }
       reps <- as.integer(reps)[1]
-      seed <- as.integer(seed)[1]
+      seed <- .normalize_rem_seed(seed)
       .sync_rem_cache(.self)
 
       if (!is.finite(reps) || reps < 1L) {
         stop("'reps' must be a positive integer.")
       }
-      if (!is.finite(seed)) {
+      if (!identical(seed, "none") && !is.finite(seed)) {
         stop("'seed' must be a finite integer.")
       }
 
@@ -1182,7 +1184,7 @@ camR <- setRefClass(
           parameterScope = parameter_scope,
           countUnit = "individuals",
           remReps = reps,
-          remSeed = seed,
+          remSeed = if (identical(seed, "none")) NA_integer_ else seed,
           .density_estimates,
           row.names = NULL
         )
@@ -1320,7 +1322,7 @@ camR <- setRefClass(
         seed <- .self$setting$rem_seed
       }
       reps <- as.integer(reps)[1]
-      seed <- as.integer(seed)[1]
+      seed <- .normalize_rem_seed(seed)
       .validate_rem_settings(reps, seed)
       .sync_rem_cache(.self)
 
@@ -1425,7 +1427,7 @@ camR <- setRefClass(
       if (is.null(reps)) reps <- settings$reps
       if (is.null(seed)) seed <- settings$seed
       reps <- as.integer(reps)[1]
-      seed <- as.integer(seed)[1]
+      seed <- .normalize_rem_seed(seed)
       .validate_rem_settings(reps, seed)
       .sync_rem_cache(.self)
       if (is.null(sp)) {
@@ -2235,7 +2237,8 @@ camR <- setRefClass(
       } else {
         warning(
           'The "suncalc" package is not installed; it is required for ',
-          'the analysis of activity patterns...'
+          'the analysis of activity patterns. Install it manually or use ',
+          'camtrapReport::install_all().'
         )
       }
       #------------

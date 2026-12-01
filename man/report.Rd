@@ -96,6 +96,10 @@ EOW annual REM estimates are prepared before rendering and cached in \code{objec
 To prepare them explicitly, call \code{object$prepare_REM()}. Preparation uses
 999 replicates and seed 42 by default; configure \code{object$setting$eow_rem_reps}
 and \code{object$setting$eow_rem_seed} to override these EOW-specific settings.
+Set \code{object$setting$eow_rem_seed <- "none"} to use the ordinary R RNG stream
+without package-imposed seeding. For pooled reports use
+\code{object$setting$rem_seed <- "none"}. Each mode retains its own cached results;
+see \link{camReport-classes} for reuse and fresh-object behaviour.
 Completed species-year fits are reused, including after \code{saveRDS()} and
 \code{readRDS()}. Missing fits are retried at the next preparation, with a warning
 identifying unavailable species-years. Changes to source tables invalidate

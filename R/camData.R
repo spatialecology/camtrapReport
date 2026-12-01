@@ -91,7 +91,7 @@
 
 .getSequences <- function(media) {
   if (!.require("data.table")) {
-    stop("The data.table package is not installed...!")
+    stop("The data.table package is not installed; please install it first.")
   }
 
   sequences <- .eval(
@@ -753,6 +753,17 @@ setGeneric(
     error = function(e) FALSE
   )
   if (isTRUE(has_current_methods)) {
+    # Refresh pre-opt-out package methods without discarding seeded caches or
+    # replacing user-supplied methods in an otherwise current saved object.
+    for (name in c(".get_REM_Param", "fit_REM", "get_REM", "prepare_REM")) {
+      method <- get0(name, envir = x, inherits = FALSE)
+      if (inherits(method, "refMethodDef") &&
+          identical(method@refClassName, "camReport") &&
+          !any(grepl(".normalize_rem_seed", deparse(body(method)), fixed = TRUE))) {
+        rm(list = name, envir = x)
+        do.call("$", list(x, name))
+      }
+    }
     return(x)
   }
 

@@ -731,6 +731,9 @@
 # adjusted from the package camtrapDensity:
 # Adapted from fit_detmodel() in the camtrapDensity package.
 .with_preserved_seed <- function(seed, code) {
+  # Opt-out deliberately advances the ordinary RNG stream; numeric seeds retain
+  # the existing scoped behaviour, including restoration after an error.
+  if (identical(seed, "none")) return(force(code))
   seed <- as.integer(seed)[1]
   if (!is.finite(seed)) {
     stop("'seed' must be a finite integer.")
@@ -1215,7 +1218,9 @@
     environment()
   )
   if ("seed" %in% traprate_formals) {
-    traprate_args$seed <- seed
+    # Keep an explicit NULL argument rather than omitting it (which could
+    # activate a dependency's default seed).
+    traprate_args["seed"] <- list(if (identical(seed, "none")) NULL else seed)
   }
   traprate <- .with_preserved_seed(
     seed,

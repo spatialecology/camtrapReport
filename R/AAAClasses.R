@@ -55,6 +55,21 @@
 #'   the ecological report.
 #' * `statusReportObjects`: Objects used to generate the data-status report.
 #'
+#' @section REM random seeds:
+#' Numeric REM seeds retain scoped, reproducible seeding (default 42) and restore
+#' the caller's RNG state. To opt out, pass `seed = "none"` to `get_REM()`,
+#' `fit_REM()` or `prepare_REM()`. `seed = NULL` still selects the configured seed.
+#' For report workflows set `object$setting$rem_seed <- "none"` (pooled) or
+#' `object$setting$eow_rem_seed <- "none"` (EOW annual). Unseeded calculations use
+#' and advance the ordinary R RNG stream; users may call `set.seed()` themselves.
+#' Seeded and unseeded caches are separate. Unseeded cached results and shared
+#' intermediate models are reused, not redrawn on every call. Source changes
+#' retain the existing cache invalidation behaviour. To obtain entirely fresh
+#' estimates, create a new analytical object with `camData(..., update = TRUE)`.
+#' Unseeded output records `NA_integer_` in `remSeed`. Existing numeric-seed
+#' cache keys and results are unchanged. Reopen older saved objects through
+#' `camData(..., cache_file = ...)` to refresh package methods before opting out.
+#'
 #' @section Time zones and year boundaries:
 #' Imported timestamps without an explicit offset are parsed as UTC. Setup uses
 #' UTC only if no explicit, existing or data-provided time-zone setting is

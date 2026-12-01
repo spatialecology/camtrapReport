@@ -9,6 +9,26 @@ local({
   script <- if (length(sources)) tail(sources, 1L) else if (length(cli)) {
     sub("^--file=", "", cli[1L])
   } else stop("Run this file with Rscript or source('/path/to/reproduce.R').")
+  if (length(sources)) {
+    # A sourced replay must not restore recorded RNG state in the caller.
+    # Rscript has no source frames, so the child proceeds directly to replay.
+    old_libs <- Sys.getenv("R_LIBS", unset = NA_character_)
+    on.exit({
+      if (is.na(old_libs)) Sys.unsetenv("R_LIBS")
+      else Sys.setenv(R_LIBS = old_libs)
+    }, add = TRUE)
+    Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
+    log <- system2(file.path(R.home("bin"), "Rscript"),
+      c("--vanilla", shQuote(normalizePath(script, winslash = "/", mustWork = TRUE))),
+      stdout = TRUE, stderr = TRUE)
+    if (length(log)) message(paste(log, collapse = "\n"))
+    status <- attr(log, "status")
+    if (!is.null(status) && status != 0L) {
+      stop("Report reproduction failed (exit status ", status,
+           "); see the output above.", call. = FALSE)
+    }
+    return(invisible(NULL))
+  }
   bundle <- dirname(normalizePath(script, winslash = "/", mustWork = TRUE))
   manifest_file <- file.path(bundle, "manifest.rds")
   if (!file.exists(manifest_file)) stop("Missing bundle file: manifest.rds")

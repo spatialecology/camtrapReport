@@ -251,6 +251,10 @@ setGeneric(
 #' To prepare them explicitly, call `object$prepare_REM()`. Preparation uses
 #' 999 replicates and seed 42 by default; configure `object$setting$eow_rem_reps`
 #' and `object$setting$eow_rem_seed` to override these EOW-specific settings.
+#' Set `object$setting$eow_rem_seed <- "none"` to use the ordinary R RNG stream
+#' without package-imposed seeding. For pooled reports use
+#' `object$setting$rem_seed <- "none"`. Each mode retains its own cached results;
+#' see [camReport-classes] for reuse and fresh-object behaviour.
 #' Completed species-year fits are reused, including after `saveRDS()` and
 #' `readRDS()`. Missing fits are retried at the next preparation, with a warning
 #' identifying unavailable species-years. Changes to source tables invalidate

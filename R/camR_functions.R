@@ -1462,7 +1462,8 @@
     } else {
       out$status_spatial <- paste0(
         w,
-        " spatstat is not installed; spatial pattern detection skipped."
+        " spatstat is not installed; spatial pattern detection skipped. ",
+        "Install it manually or use camtrapReport::install_all()."
       )
     }
   } else {

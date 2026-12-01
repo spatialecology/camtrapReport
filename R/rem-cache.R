@@ -117,11 +117,16 @@
        seed = object$setting$eow_rem_seed %||% 42L)
 }
 
+.normalize_rem_seed <- function(seed) {
+  if (identical(seed, "none")) return(seed)
+  as.integer(seed)[1]
+}
+
 .validate_rem_settings <- function(reps, seed) {
   if (length(reps) != 1L || !is.finite(reps) || reps < 1L) {
     stop("'reps' must be a positive integer.")
   }
-  if (length(seed) != 1L || !is.finite(seed)) {
+  if (!identical(seed, "none") && (length(seed) != 1L || !is.finite(seed))) {
     stop("'seed' must be a finite integer.")
   }
 }
