@@ -102,14 +102,48 @@ jobs:
 
       # Additional repository for camtrapDensity
       - name: Configure R package repositories
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           echo 'options(repos = c(CameraTraps = "https://camera-traps.r-universe.dev", CRAN = "https://cloud.r-project.org"))' >> ~/.Rprofile
 
+      - name: Configure Windows R package repositories
+        if: runner.os == 'Windows'
+        shell: Rscript {0}
+        run: |
+          profile <- Sys.getenv("R_PROFILE_USER")
+          if (!nzchar(profile)) {
+            profile <- if (file.exists(".Rprofile")) ".Rprofile" else "~/.Rprofile"
+          }
+          cat('\nlocal({
+            repos <- getOption("repos")
+            url <- "https://camera-traps.r-universe.dev"
+            if (!url %in% repos) options(repos = c(repos, CameraTraps = url))
+          })\n', file = path.expand(profile), append = TRUE)
+
+      - name: Verify Windows R-universe source index
+        if: runner.os == 'Windows'
+        shell: Rscript {0}
+        run: |
+          url <- "https://camera-traps.r-universe.dev"
+          stopifnot(url %in% getOption("repos"))
+          stopifnot("camtrapDensity" %in% rownames(available.packages(repos = url, type = "source")))
+
+      # setup-deps prints pak's repository status before resolving the lockfile.
       - uses: r-hub/actions/setup-deps@v1
         with:
           job-config: ${{ matrix.config.job-config }}
           token: ${{ secrets.RHUB_TOKEN }}
+
+      - name: Verify Windows pak repository and installed dependency
+        if: runner.os == 'Windows'
+        shell: Rscript {0}
+        run: |
+          library(pak, lib.loc = Sys.getenv("R_LIB_FOR_PAK"))
+          repos <- pak::repo_status()
+          stopifnot(any(repos$url == "https://camera-traps.r-universe.dev" &
+                        repos$platform == "source" & repos$ok, na.rm = TRUE))
+          stopifnot(requireNamespace("camtrapDensity", quietly = TRUE))
 
       - uses: r-hub/actions/run-check@v1
         with:
