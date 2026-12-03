@@ -1,0 +1,91 @@
+name: macOS ARM64 validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    env:
+      _R_CHECK_FORCE_SUGGESTS_: 'true'
+      NOT_CRAN: 'true'
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Package source used for the validated v2 submission archive.
+          ref: e638f7e7aa1d9d51f6432b111d6c9f83f0343968
+          persist-credentials: false
+
+      - name: Verify native Apple Silicon runner
+        run: |
+          test "$(git rev-parse HEAD)" = e638f7e7aa1d9d51f6432b111d6c9f83f0343968
+          sw_vers
+          uname -m
+          test "$RUNNER_ARCH" = ARM64
+          test "$(uname -m)" = arm64
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: devel
+          cran: https://cloud.r-project.org
+          extra-repositories: https://camera-traps.r-universe.dev
+
+      - name: Verify R architecture and source repositories
+        shell: Rscript {0}
+        run: |
+          print(R.version)
+          print(Sys.info())
+          stopifnot(identical(R.version$status, "Under development (unstable)"))
+          stopifnot(grepl("^(aarch64|arm64)-apple-darwin", R.version$platform))
+          print(getOption("repos"))
+          cran <- "https://cloud.r-project.org"
+          universe <- "https://camera-traps.r-universe.dev"
+          stopifnot(all(c(cran, universe) %in% getOption("repos")))
+          stopifnot(all(c("dplyr", "shiny", "knitr") %in%
+            rownames(available.packages(repos = cran, type = "source"))))
+          stopifnot("camtrapDensity" %in%
+            rownames(available.packages(repos = universe, type = "source")))
+
+      - uses: r-lib/actions/setup-pandoc@v2
+      - uses: r-lib/actions/setup-tinytex@v2
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          dependencies: '"all"'
+          extra-packages: any::rcmdcheck, any::gt, any::dygraphs, any::xts, any::htmlwidgets
+          needs: check
+
+      - name: Verify installed dependencies
+        shell: Rscript {0}
+        run: |
+          desc <- read.dcf("DESCRIPTION")
+          fields <- intersect(c("Depends", "Imports", "LinkingTo", "Suggests"), colnames(desc))
+          specs <- unlist(strsplit(desc[1L, fields], ",", fixed = TRUE))
+          required <- setdiff(trimws(sub("\\(.*$", "", specs)), "R")
+          required <- unique(c(required, "gt", "dygraphs", "xts", "htmlwidgets"))
+          missing <- required[!vapply(required, requireNamespace, logical(1), quietly = TRUE)]
+          if (length(missing)) stop("Unavailable dependencies: ", paste(missing, collapse = ", "))
+          print(packageVersion("camtrapDensity"))
+          stopifnot(rmarkdown::pandoc_available())
+
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--as-cran", "--run-donttest")'
+          build_args: 'character()'
+          error-on: '"warning"'
+
+      - name: Upload full R CMD check logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64-r-devel-check-logs
+          path: |
+            check/**/*.log
+            check/**/*.out
+            check/**/*.Rout
+            check/**/*.Rout.fail
+            check/**/*.timings
